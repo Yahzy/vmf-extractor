@@ -1,0 +1,26 @@
+{
+  "name": "vmf-content-extractor",
+  "version": "1.0.0",
+  "description": "Extract materials, models and sounds from Source Engine VMF files",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "keywords": ["source-engine", "vmf", "gmod", "hammer"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^29.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "build": {
+    "appId": "com.vmfextractor.app",
+    "productName": "VMF Content Extractor",
+    "directories": { "output": "dist" },
+    "win": { "target": "nsis" },
+    "linux": { "target": "AppImage" },
+    "mac": { "target": "dmg" }
+  }
+}

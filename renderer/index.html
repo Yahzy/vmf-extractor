@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>VMF Content Extractor</title>
+	<style>
+		:root {
+			--bg:           #13151a;
+			--surface:      #1e2128;
+			--surface-hover:#252932;
+			--accent:       #3b82f6;
+			--accent-soft:  #3b82f61f;
+			--green:        #22c55e;
+			--red:          #ef4444;
+			--yellow:       #eab308;
+			--text:         #f1f3f6;
+			--muted:        #8b929e;
+			--radius:       8px;
+			--shadow-sm:    0 2px 10px #00000038;
+		}
+
+		*, *::before, *::after {
+			box-sizing: border-box;
+			margin: 0;
+			padding: 0;
+		}
+
+		body {
+			font: 13px/1.45 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+			background: var(--bg);
+			color: var(--text);
+			height: 100vh;
+			display: flex;
+			flex-direction: column;
+			overflow: hidden;
+			user-select: none;
+			-webkit-font-smoothing: antialiased;
+		}
+
+		.navbar {
+			height: 38px;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: 0 14px;
+			background: var(--surface);
+			box-shadow: var(--shadow-sm);
+			flex-shrink: 0;
+			-webkit-app-region: drag;
+		}
+
+		.brand {
+			font-size: 14px;
+			font-weight: 700;
+			letter-spacing: -0.02em;
+		}
+
+		.brand-dot {
+			color: var(--accent);
+		}
+
+		.nav-badge {
+			font-size: 11px;
+			color: var(--muted);
+		}
+
+		.page {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			gap: 10px;
+			padding: 12px;
+			min-height: 0;
+		}
+
+		.grid {
+			flex: 1;
+			display: grid;
+			grid-template-columns: 1fr 260px;
+			gap: 10px;
+			min-height: 0;
+		}
+
+		.card {
+			background: var(--surface);
+			border-radius: var(--radius);
+			box-shadow: var(--shadow-sm);
+			display: flex;
+			flex-direction: column;
+			min-height: 0;
+			overflow: hidden;
+		}
+
+		.card-head {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: 10px 12px;
+			border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+			flex-shrink: 0;
+		}
+
+		.card-title {
+			font-size: 13px;
+			font-weight: 600;
+		}
+
+		.card-sub {
+			font-size: 11px;
+			color: var(--muted);
+			margin-top: 1px;
+		}
+
+		.card-body {
+			padding: 10px 12px;
+			flex: 1;
+			min-height: 0;
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+		}
+
+		.form-row {
+			display: flex;
+			gap: 6px;
+			align-items: center;
+			flex-shrink: 0;
+		}
+
+		input, select, button {
+			font: inherit;
+			font-size: 12px;
+			border: none;
+			border-radius: 6px;
+			color: var(--text);
+		}
+
+		input, select {
+			background: var(--bg);
+			padding: 7px 10px;
+			outline: none;
+			flex: 1;
+			min-width: 0;
+		}
+
+		input:focus, select:focus {
+			box-shadow: 0 0 0 2px var(--accent-soft);
+		}
+
+		select {
+			flex: 0 0 110px;
+			cursor: pointer;
+		}
+
+		button {
+			background: var(--surface-hover);
+			padding: 7px 12px;
+			cursor: pointer;
+			white-space: nowrap;
+			transition: background 0.12s;
+		}
+
+		button:hover {
+			background: #2e3440;
+		}
+
+		button.primary {
+			background: var(--accent);
+			color: #fff;
+			font-weight: 600;
+		}
+
+		button.primary:hover {
+			background: #2563eb;
+		}
+
+		button.primary:disabled {
+			opacity: 0.45;
+			cursor: not-allowed;
+		}
+
+		button.danger {
+			color: var(--red);
+			background: rgba(239, 68, 68, 0.1);
+			padding: 5px 10px;
+			font-size: 11px;
+		}
+
+		button.danger:hover {
+			background: rgba(239, 68, 68, 0.18);
+		}
+
+		button.danger:disabled {
+			opacity: 0.4;
+			cursor: not-allowed;
+		}
+
+		.table-wrap {
+			flex: 1;
+			overflow: auto;
+			border-radius: 6px;
+			background: var(--bg);
+			min-height: 0;
+		}
+
+		table {
+			width: 100%;
+			border-collapse: collapse;
+			font-size: 12px;
+		}
+
+		thead th {
+			position: sticky;
+			top: 0;
+			background: #181b22;
+			padding: 7px 10px;
+			text-align: left;
+			font-size: 10px;
+			font-weight: 600;
+			color: var(--muted);
+			text-transform: uppercase;
+			letter-spacing: 0.05em;
+		}
+
+		tbody tr {
+			cursor: pointer;
+			transition: background 0.1s;
+		}
+
+		tbody tr:hover {
+			background: var(--surface-hover);
+		}
+
+		tbody tr.selected {
+			background: var(--accent-soft);
+		}
+
+		tbody td {
+			padding: 7px 10px;
+			border-top: 1px solid rgba(255, 255, 255, 0.04);
+		}
+
+		tbody td.path-cell {
+			max-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			color: var(--muted);
+		}
+
+		.badge {
+			display: inline-block;
+			padding: 2px 8px;
+			border-radius: 99px;
+			font-size: 10px;
+			font-weight: 700;
+			text-transform: uppercase;
+		}
+
+		.badge.content {
+			background: rgba(59, 130, 246, 0.15);
+			color: var(--accent);
+		}
+
+		.badge.addons {
+			background: rgba(34, 197, 94, 0.15);
+			color: var(--green);
+		}
+
+		.empty-row td {
+			text-align: center;
+			color: var(--muted);
+			padding: 20px;
+		}
+
+		.drop-zone {
+			flex: 1;
+			min-height: 0;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 6px;
+			border: 2px dashed rgba(255, 255, 255, 0.08);
+			border-radius: var(--radius);
+			cursor: pointer;
+			color: var(--muted);
+			transition: border-color 0.15s, background 0.15s;
+			padding: 12px;
+			text-align: center;
+		}
+
+		.drop-zone:hover,
+		.drop-zone.drag-over {
+			border-color: var(--accent);
+			background: var(--accent-soft);
+			color: var(--text);
+		}
+
+		.drop-zone.has-file {
+			border-style: solid;
+			border-color: var(--green);
+			background: rgba(34, 197, 94, 0.08);
+			color: var(--green);
+		}
+
+		.drop-icon {
+			width: 36px;
+			height: 36px;
+			border-radius: 8px;
+			background: var(--accent-soft);
+			color: var(--accent);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 18px;
+		}
+
+		.drop-zone.has-file .drop-icon {
+			background: rgba(34, 197, 94, 0.15);
+			color: var(--green);
+		}
+
+		.drop-title {
+			font-size: 12px;
+			font-weight: 600;
+			word-break: break-all;
+		}
+
+		.drop-hint {
+			font-size: 10px;
+			opacity: 0.75;
+		}
+
+		.progress {
+			height: 3px;
+			background: var(--bg);
+			border-radius: 99px;
+			overflow: hidden;
+			opacity: 0;
+			transition: opacity 0.2s;
+			flex-shrink: 0;
+		}
+
+		.progress.active {
+			opacity: 1;
+		}
+
+		.progress-bar {
+			display: block;
+			height: 100%;
+			width: 40%;
+			background: linear-gradient(90deg, var(--accent), #60a5fa);
+			border-radius: 99px;
+			animation: progress-slide 1.2s ease-in-out infinite alternate;
+		}
+
+		@keyframes progress-slide {
+			from { margin-left: 0; }
+			to   { margin-left: 60%; }
+		}
+
+		.btn-extract {
+			width: 100%;
+			padding: 9px;
+			font-size: 12px;
+			flex-shrink: 0;
+		}
+
+		.log-card {
+			flex: 1;
+			min-height: 0;
+		}
+
+		.log-card .card-body {
+			padding: 0;
+			min-height: 0;
+		}
+
+		#log-output {
+			height: 100%;
+			padding: 8px 12px;
+			overflow: auto;
+			font: 11px/1.6 Consolas, Menlo, monospace;
+			white-space: pre-wrap;
+			word-break: break-all;
+			color: var(--muted);
+		}
+
+		.log-ok    {color: var(--green);}
+		.log-warn  {color: var(--yellow);}
+		.log-err   {color: var(--red);}
+		.log-muted {color: #555c6a;}
+
+		::-webkit-scrollbar {width: 5px; height: 5px;}
+		::-webkit-scrollbar-thumb {background: #3a404d; border-radius: 99px;}
+	</style>
+</head>
+<body>
+	<header class="navbar">
+		<div class="brand">VMF Extractor<span class="brand-dot">.</span></div>
+		<span class="nav-badge">Source Engine</span>
+	</header>
+
+	<main class="page">
+		<div class="grid">
+			<section class="card">
+				<div class="card-head">
+					<div>
+						<div class="card-title">Content paths</div>
+						<div class="card-sub">Game folders to search</div>
+					</div>
+					<button type="button" class="danger" id="btn-remove-path" data-action="remove-path" disabled>
+						Remove
+					</button>
+				</div>
+				<div class="card-body">
+					<div class="form-row">
+						<select id="path-type">
+							<option value="content">content</option>
+							<option value="addons">addons</option>
+						</select>
+						<input id="path-input" type="text" placeholder="C:/Steam/steamapps/common/…/cstrike" />
+						<button type="button" data-action="browse">Browse</button>
+						<button type="button" class="primary" data-action="add-path">Add</button>
+					</div>
+					<div class="table-wrap">
+						<table>
+							<thead>
+								<tr>
+									<th style="width:90px">Type</th>
+									<th>Path</th>
+								</tr>
+							</thead>
+							<tbody id="path-list">
+								<tr class="empty-row">
+									<td colspan="2">No paths added yet.</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<section class="card">
+				<div class="card-head">
+					<div>
+						<div class="card-title">Extraction</div>
+						<div class="card-sub">Drop or browse a .vmf</div>
+					</div>
+				</div>
+				<div class="card-body">
+					<div class="drop-zone" id="drop-zone">
+						<div class="drop-icon">📂</div>
+						<div class="drop-title" id="drop-title">Drop VMF here</div>
+						<div class="drop-hint">or click to browse</div>
+					</div>
+					<div class="progress" id="progress">
+						<span class="progress-bar"></span>
+					</div>
+					<button type="button" class="primary btn-extract" id="btn-extract" disabled>
+						Select a VMF file
+					</button>
+				</div>
+			</section>
+		</div>
+
+		<section class="card log-card">
+			<div class="card-head">
+				<div class="card-title">Activity log</div>
+			</div>
+			<div class="card-body">
+				<pre id="log-output"></pre>
+			</div>
+		</section>
+	</main>
+
+	<script>
+	(() => {
+		'use strict';
+
+		let selectedVmfPath = null;
+		let selectedPathIndex = -1;
+		let isExtracting = false;
+
+		const pathTypeSelect = document.getElementById('path-type');
+		const pathInput = document.getElementById('path-input');
+		const pathList = document.getElementById('path-list');
+		const btnRemovePath = document.getElementById('btn-remove-path');
+		const dropZone = document.getElementById('drop-zone');
+		const dropTitle = document.getElementById('drop-title');
+		const progressEl = document.getElementById('progress');
+		const btnExtract = document.getElementById('btn-extract');
+		const logOutput = document.getElementById('log-output');
+
+		function getVmfFileName() {
+			return selectedVmfPath?.split(/[\\/]/).pop();
+		}
+
+		function appendLog(message, level = '') {
+			const time = new Date().toTimeString().slice(0, 8);
+			const levelClass = level ? `log-${level}` : '';
+			logOutput.insertAdjacentHTML(
+				'beforeend',
+				`<span class="log-muted">${time}</span> <span class="${levelClass}">${message}</span>\n`
+			);
+			logOutput.scrollTop = logOutput.scrollHeight;
+		}
+
+		function inferLogLevel(message) {
+			const lower = message.toLowerCase();
+			if (lower.includes('error') || lower.includes('missing')) return 'warn';
+			if (lower.includes('complete')) return 'ok';
+			return '';
+		}
+
+		async function refreshPathList() {
+			const paths = await window.api.getPaths();
+
+			selectedPathIndex = -1;
+			btnRemovePath.disabled = true;
+
+			if (paths.length === 0) {
+				pathList.innerHTML = '<tr class="empty-row"><td colspan="2">No paths added yet.</td></tr>';
+			} else {
+				pathList.innerHTML = paths.map(({path, type}, index) => `
+					<tr data-index="${index}">
+						<td><span class="badge ${type}">${type}</span></td>
+						<td class="path-cell" title="${path}">${path}</td>
+					</tr>
+				`).join('');
+			}
+		}
+
+		function selectPathRow(row) {
+			pathList.querySelectorAll('.selected').forEach(el => el.classList.remove('selected'));
+			row.classList.add('selected');
+			selectedPathIndex = Number(row.dataset.index);
+			btnRemovePath.disabled = false;
+		}
+
+		async function browseForDirectory() {
+			const dir = await window.api.openDirectory();
+			if (dir) pathInput.value = dir;
+		}
+
+		async function addPath() {
+			const dirPath = pathInput.value.trim();
+			if (!dirPath) {
+				appendLog('Enter a path.', 'warn');
+				return;
+			}
+
+			try {
+				await window.api.addPath(dirPath, pathTypeSelect.value);
+				pathInput.value = '';
+				appendLog(`Added (${pathTypeSelect.value}): ${dirPath}`, 'ok');
+				await refreshPathList();
+			} catch (err) {
+				appendLog(err.message, 'err');
+			}
+		}
+
+		async function removeSelectedPath() {
+			if (selectedPathIndex < 0) return;
+			await window.api.removePath(selectedPathIndex);
+			appendLog('Path removed.');
+			await refreshPathList();
+		}
+
+		function setSelectedVmf(filePath) {
+			if (!filePath?.toLowerCase().endsWith('.vmf')) {
+				appendLog('Select a .vmf file.', 'warn');
+				return;
+			}
+
+			selectedVmfPath = filePath;
+			const fileName = getVmfFileName();
+
+			dropTitle.textContent = fileName;
+			dropZone.querySelector('.drop-hint').textContent = 'Ready to extract';
+			dropZone.classList.add('has-file');
+			btnExtract.textContent = `Extract ${fileName}`;
+			btnExtract.disabled = false;
+
+			appendLog(`VMF selected: ${fileName}`);
+		}
+
+		function clearSelectedVmf() {
+			selectedVmfPath = null;
+			dropTitle.textContent = 'Drop VMF here';
+			dropZone.querySelector('.drop-hint').textContent = 'or click to browse';
+			dropZone.classList.remove('has-file');
+			btnExtract.textContent = 'Select a VMF file';
+			btnExtract.disabled = true;
+		}
+
+		function setExtracting(active) {
+			isExtracting = active;
+			progressEl.classList.toggle('active', active);
+			btnExtract.disabled = active || !selectedVmfPath;
+			btnExtract.textContent = active
+				? 'Extracting…'
+				: selectedVmfPath
+					? `Extract ${getVmfFileName()}`
+					: 'Select a VMF file';
+		}
+
+		async function browseForVmf() {
+			if (isExtracting) return;
+			const filePath = await window.api.openVMF();
+			if (filePath) setSelectedVmf(filePath);
+		}
+
+		async function runExtraction() {
+			if (!selectedVmfPath || isExtracting) return;
+
+			window.api.removeLogListener();
+			window.api.onLog(msg => appendLog(msg, inferLogLevel(msg)));
+
+			setExtracting(true);
+			appendLog('─── Starting extraction ───');
+
+			try {
+				const {outputDir} = await window.api.runExtraction(selectedVmfPath);
+				appendLog(`─── Done → ${outputDir} ───`, 'ok');
+			} catch (err) {
+				appendLog(`Extraction failed: ${err.message}`, 'err');
+			} finally {
+				setExtracting(false);
+				clearSelectedVmf();
+			}
+		}
+
+		pathList.addEventListener('click', (event) => {
+			const row = event.target.closest('tr[data-index]');
+			if (row) selectPathRow(row);
+		});
+
+		document.body.addEventListener('click', (event) => {
+			const action = event.target.closest('[data-action]')?.dataset.action;
+			if (action === 'browse') browseForDirectory();
+			if (action === 'add-path') addPath();
+			if (action === 'remove-path') removeSelectedPath();
+		});
+
+		pathInput.addEventListener('keydown', (event) => {
+			if (event.key === 'Enter') addPath();
+		});
+
+		dropZone.addEventListener('click', browseForVmf);
+		dropZone.addEventListener('dragover', (event) => {
+			event.preventDefault();
+			dropZone.classList.add('drag-over');
+		});
+		dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+		dropZone.addEventListener('drop', (event) => {
+			event.preventDefault();
+			dropZone.classList.remove('drag-over');
+			const file = event.dataTransfer.files[0];
+			if (file) setSelectedVmf(file.path);
+		});
+
+		btnExtract.addEventListener('click', runExtraction);
+
+		refreshPathList();
+		appendLog('Ready.');
+	})();
+	</script>
+</body>
+</html>
